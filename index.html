@@ -1,0 +1,2405 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Valorant Card Game</title>
+<style>
+/* BODY + BACKGROUND */
+body {
+    margin: 0;
+    color: white;
+    font-family: Arial;
+    text-align: center;
+
+    background: url("https://raw.githubusercontent.com/davidoroids47/card-images/main/Background.png") no-repeat center center fixed;
+    background-size: cover;
+}
+
+/* DARK OVERLAY */
+body::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(3px);
+    z-index: -1;
+}
+
+/* GAME AREA */
+#game {
+    position: relative;
+}
+
+/* LANES + BUTTONS WRAPPER */
+.game-area {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 40px;
+
+    max-width: 900px;
+    margin: 0 auto; /* ✅ centers entire layout */
+}
+.fade-out {
+opacity: 0;
+transform: scale(0.8);
+transition: all 0.5s ease;
+}
+/* NEW ADDITION */
+.board-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* ROW + LANES */
+.row {
+    display: flex;
+    justify-content: center;
+    margin: 20px;
+}
+
+.lane {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 10px;
+    background: rgba(255,255,255,0.05);
+    padding: 10px;
+    border-radius: 15px;
+}
+
+/* CARD SLOTS */
+.slot {
+    width: 130px;              /* 🔥 bigger hitbox */
+    height: 170px;
+    border: 2px dashed rgba(255,255,255,0.3);
+    margin: 8px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 10px;             /* 🔥 more clickable area */
+    font-size: 12px;
+    border-radius: 14px;
+
+    transition: all 0.2s ease;
+    overflow: hidden;
+
+    cursor: pointer;           /* 🔥 makes EVERYTHING feel clickable */
+}
+
+/* smoother hover */
+.slot:hover {
+    border-color: rgba(255,255,255,0.7);
+    transform: scale(1.04);    /* 🔥 subtle feedback */
+}
+
+/* PLAYER PLACE SLOT (+) */
+.place-slot {
+    font-size: 60px;
+    color: rgba(255,255,255,0.25);
+    font-weight: bold;
+}
+
+/* stronger hover feedback */
+.place-slot:hover {
+    color: rgba(255,255,255,0.8);
+}
+
+/* ENEMY SLOT (?) */
+.enemy-slot {
+    font-size: 60px;
+    color: rgba(255,255,255,0.5);
+    font-weight: bold;
+}
+/* HAND */
+.hand {
+    display: flex;
+    justify-content: center;
+    margin-top: 20px;
+}
+
+/* CONTROLS (RIGHT SIDE OF BOARD) */
+.controls {
+display: flex;
+flex-direction: column;
+gap: 15px;
+}
+/* CONFIRM BUTTON */
+.confirm-btn {
+    padding: 18px 28px;
+    font-size: 18px;
+    font-weight: bold;
+    background: #2ecc71;
+    border: none;
+    border-radius: 10px;
+    color: black;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.confirm-btn:hover {
+    background: #27ae60;
+    transform: scale(1.05);
+}
+
+/* SWAP BUTTON */
+.swap-btn {
+    padding: 14px 24px;
+    font-size: 16px;
+    background: transparent;
+    border: 2px solid #aaa;
+    border-radius: 25px;
+    color: #ccc;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.swap-btn:hover {
+    border-color: white;
+    color: white;
+}
+
+/* HOVER EFFECT */
+.card, .slot {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover, .slot:hover {
+    transform: scale(1.08);
+    box-shadow: 0 0 15px rgba(255,255,255,0.4);
+    z-index: 2;
+}
+
+/* SELECTED STATE */
+.selected {
+    border: 2px solid #00ffcc !important;
+    box-shadow: 0 0 20px #00ffcc;
+    transform: scale(1.1);
+}
+
+/* HAND HOVER EFFECT */
+.hand .card:hover {
+    transform: translateY(-10px) scale(1.1);
+}
+
+/* CARD IMAGES FULL SIZE */
+.slot img {
+width: 100%;
+height: 100%;
+object-fit: cover;
+border-radius: 10px;
+
+pointer-events: none; /* 🔥 CRITICAL: clicks go to slot */
+
+transition: transform 0.2s ease;
+}
+
+/* move hover effect to SLOT instead of IMAGE */
+.slot:hover img {
+transform: scale(1.05);
+}
+.volume-control {
+position: fixed;
+top: 20px;
+right: 20px;
+background: rgba(0,0,0,0.6);
+padding: 8px 12px;
+border-radius: 10px;
+font-size: 14px;
+z-index: 10;
+}
+
+.volume-control input {
+cursor: pointer;
+}
+
+#result {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.8);
+
+    font-size: 48px;
+    font-weight: bold;
+    letter-spacing: 3px;
+
+    opacity: 0;
+    z-index: 9999;
+    transition: all 0.4s ease;
+}
+
+/* MORE SPECIFIC SELECTORS */
+#result.win {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.3);
+    color: #00ff88;
+    text-shadow:
+        0 0 10px #00ff88,
+        0 0 20px #00ff88,
+        0 0 40px #00ff88;
+}
+
+#result.lose {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.3);
+    color: #ff4444;
+    text-shadow:
+        0 0 10px #ff4444,
+        0 0 20px #ff4444,
+        0 0 40px #ff0000;
+}
+#special-hand {
+    border-top: 2px solid rgba(255,255,255,0.2);
+    padding-top: 10px;
+}
+/* ===================== */
+/* CARD HOVER */
+/* ===================== */
+.card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    cursor: pointer;
+}
+
+.card:hover {
+    transform: translateY(-10px) scale(1.08);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.6);
+}
+
+/* ===================== */
+/* DEAL FROM DECK */
+/* ===================== */
+@keyframes dealCard {
+    0% {
+        transform: translateX(-200px) translateY(60px) scale(0.3);
+        opacity: 0;
+    }
+    100% {
+        transform: translateX(0) translateY(0) scale(1);
+        opacity: 1;
+    }
+}
+
+.deal {
+    animation: dealCard 0.4s ease;
+}
+
+/* ===================== */
+/* PLAY CARD */
+/* ===================== */
+@keyframes playCard {
+    0% {
+        transform: scale(1) translateY(0);
+        opacity: 1;
+    }
+    100% {
+        transform: scale(0.7) translateY(-60px);
+        opacity: 0;
+    }
+}
+
+.playing {
+    animation: playCard 0.3s ease forwards;
+}
+
+/* ===================== */
+/* PLACE POP ANIMATION */
+/* ===================== */
+.place-pop {
+    animation: popIn 0.2s ease;
+}
+
+@keyframes popIn {
+    0% { transform: scale(0.8); opacity: 0.5; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+/* ===================== */
+/* DAMAGE HIT */
+/* ===================== */
+@keyframes hitFlash {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.1); background: rgba(255,0,0,0.4); }
+    100% { transform: scale(1); }
+}
+
+.hit {
+    animation: hitFlash 0.3s ease;
+}
+
+/* ===================== */
+/* SHATTER SYSTEM */
+/* ===================== */
+
+/* make slot ready */
+.slot {
+    position: relative;
+    overflow: hidden;
+}
+
+/* crack overlay */
+.crack::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+
+    background-image:
+        linear-gradient(120deg, transparent 48%, white 49%, transparent 51%),
+        linear-gradient(60deg, transparent 48%, white 49%, transparent 51%),
+        linear-gradient(30deg, transparent 48%, white 49%, transparent 51%),
+        linear-gradient(200deg, transparent 48%, white 49%, transparent 51%),
+        linear-gradient(10deg, transparent 48%, white 49%, transparent 51%),
+        linear-gradient(250deg, transparent 48%, white 49%, transparent 51%);
+
+    opacity: 0.8;
+    pointer-events: none;
+}
+
+/* shake before death */
+@keyframes shake {
+    0% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    50% { transform: translateX(4px); }
+    75% { transform: translateX(-3px); }
+    100% { transform: translateX(0); }
+}
+
+.shake {
+    animation: shake 0.2s;
+}
+
+/* shatter */
+@keyframes shatter {
+    0% {
+        transform: scale(1) rotate(0deg);
+        opacity: 1;
+    }
+    40% {
+        transform: scale(1.1) rotate(3deg);
+    }
+    100% {
+        transform: scale(0) rotate(-25deg);
+        opacity: 0;
+    }
+}
+
+.shatter {
+    animation: shatter 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.card-fly {
+position: fixed;
+width: 80px;
+height: 120px;
+z-index: 999;
+pointer-events: none;
+transition: all 0.4s ease;
+}
+
+.card-fly img {
+width: 100%;
+height: 100%;
+object-fit: cover;
+}
+/* DEAD TEXT STYLE */
+.dead-text {
+    color: #ff2b2b;
+    font-weight: bold;
+    font-size: 16px;
+    text-shadow:
+        0 0 5px #ff2b2b,
+        0 0 10px #ff0000,
+        0 0 20px #ff0000;
+}
+
+/* POP-IN EFFECT */
+@keyframes deadAppear {
+    0% {
+        opacity: 0;
+        transform: scale(0.8);
+    }
+    40% {
+        transform: scale(1.15);
+    }
+    60% {
+        transform: scale(0.95);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* SMALL SHAKE */
+@keyframes deadShake {
+    0% { transform: translateX(0); }
+    25% { transform: translateX(-2px); }
+    50% { transform: translateX(2px); }
+    75% { transform: translateX(-1px); }
+    100% { transform: translateX(0); }
+}
+
+/* TRIGGER CLASS */
+.dead-animate {
+    animation:
+        deadAppear 0.35s ease,
+        deadShake 0.3s ease;
+}
+/* ===================== */
+/* AGENT SELECTION CSS FIXES */
+/* ===================== */
+#agent-options {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap; /* allows multiple rows */
+    gap: 20px;
+    padding: 20px 0;
+}
+
+#agent-options .card {
+    width: 140px;
+    aspect-ratio: 7 / 10; /* maintain proportional height */
+    border-radius: 12px;
+    overflow: hidden;
+    background: #111; /* fills empty space for images that don't fully cover */
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    display: flex;
+    align-items: center; /* vertical centering */
+    justify-content: center; /* horizontal centering */
+}
+
+#agent-options .card img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain; /* fit whole image without cropping */
+    display: block;
+}
+
+#agent-options .card:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 15px rgba(255, 255, 255, 0.4);
+}
+
+
+#loading-text {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 48px;
+    font-weight: bold;
+    color: #00ffcc;
+    text-shadow: 0 0 10px #00ffcc, 0 0 20px #00ffcc;
+    opacity: 0;
+    z-index: 9999;
+    transition: opacity 0.5s ease;
+}
+#loading-text.show {
+    opacity: 1;
+}
+/* ===================== */
+/* ENEMY CARD REVEAL */
+/* ===================== */
+@keyframes enemyFlip {
+    0% {
+        transform: rotateY(90deg) scale(0.8);
+        opacity: 0;
+    }
+    50% {
+        transform: rotateY(-10deg) scale(1.05);
+    }
+    100% {
+        transform: rotateY(0deg) scale(1);
+        opacity: 1;
+    }
+}
+
+.enemy-reveal {
+    animation: enemyFlip 0.4s ease forwards;
+    backface-visibility: hidden;
+}
+/* ===================== */
+/* ACTION CARD FADE OUT */
+/* ===================== */
+@keyframes actionFadeOut {
+    0% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: scale(0.7);
+    }
+}
+
+.action-fade {
+    animation: actionFadeOut 0.4s ease forwards;
+}
+.agent {
+    transition: transform 0.4s ease, opacity 0.2s ease;
+    position: relative;
+}
+
+/* ===================== */
+/* HOW TO PLAY MODAL CSS */
+/* ===================== */
+
+/* The Button */
+.how-to-btn {
+    padding: 12px 30px;
+    font-size: 16px;
+    font-weight: bold;
+    background: transparent;
+    border: 2px solid #ff4655; /* Valorant Red */
+    color: #ff4655;
+    border-radius: 25px;
+    cursor: pointer;
+    transition: 0.2s;
+    margin-top: 15px;
+    margin-bottom: 15px;
+    animation: pulse 2s infinite;
+}
+
+.how-to-btn:hover {
+    background: rgba(255, 70, 85, 0.2);
+    box-shadow: 0 0 15px rgba(255, 70, 85, 0.4);
+    transform: scale(1.05);
+}
+
+@keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(255, 70, 85, 0.4); }
+    70% { box-shadow: 0 0 0 10px rgba(255, 70, 85, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 70, 85, 0); }
+}
+
+/* The Modal Overlay */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(6px);
+    z-index: 20000; /* Above everything */
+    display: none; /* Hidden by default */
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.modal-overlay.show {
+    display: flex;
+    opacity: 1;
+}
+
+/* The Modal Content Box */
+.modal-content {
+    position: relative;
+    max-width: 90vw;
+    max-height: 90vh;
+    background: #1a1a1a;
+    border: 2px solid #333;
+    border-radius: 12px;
+    padding: 15px;
+    box-shadow: 0 0 40px rgba(0,0,0,0.8);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* Image inside Modal */
+.modal-content img {
+    max-width: 100%;
+    max-height: 75vh;
+    border-radius: 8px;
+    display: block;
+    object-fit: contain;
+}
+
+/* Navigation Arrows */
+.nav-arrow {
+    position: absolute;
+    bottom: 15px;
+    font-size: 32px;
+    color: white;
+    cursor: pointer;
+    opacity: 0.6;
+    transition: 0.2s;
+    user-select: none;
+    background: rgba(0,0,0,0.5);
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    line-height: 1;
+}
+
+.nav-arrow:hover {
+    opacity: 1;
+    color: #ff4655;
+    transform: scale(1.1);
+}
+
+.nav-arrow.left { left: 15px; }
+.nav-arrow.right { right: 15px; }
+
+/* Close Button */
+.close-modal {
+    position: absolute;
+    top: -15px;
+    right: -15px;
+    font-size: 24px;
+    color: white;
+    background: #ff4655;
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    font-weight: bold;
+    box-shadow: 0 0 10px rgba(0,0,0,0.5);
+    transition: transform 0.2s;
+}
+
+.close-modal:hover {
+    transform: scale(1.15) rotate(90deg);
+}
+
+/* Page Indicator (Optional subtle text) */
+.page-indicator {
+    color: #aaa;
+    font-size: 14px;
+    margin-top: 10px;
+    font-family: Arial;
+}
+
+</style>
+
+</head>
+<body>
+<audio id="bg-music" loop>
+    <source src="https://raw.githubusercontent.com/davidoroids47/card-images/main/Valorant%20Main%20Menu%20-%20Official%20Theme%20%20Episode%206%20Act%20I.mp3" type="audio/mpeg">
+</audio>
+
+<!-- SFX for attack and death -->
+<audio id="sfx-attack" src="https://raw.githubusercontent.com/davidoroids47/card-images/main/Attack.mp3"></audio>
+<audio id="sfx-death" src="https://raw.githubusercontent.com/davidoroids47/card-images/main/Dead.mp3"></audio>
+<audio id="sfx-place" src="https://raw.githubusercontent.com/davidoroids47/card-images/main/PlaceCard.mp3"></audio>
+<audio id="sfx-hover" src="https://raw.githubusercontent.com/davidoroids47/card-images/main/Hover.mp3"></audio>
+<audio id="sfx-confirm" src="https://raw.githubusercontent.com/davidoroids47/card-images/main/Confirm.mp3"></audio>
+<audio id="sfx-swap" src="https://raw.githubusercontent.com/davidoroids47/card-images/main/Swap.mp3"></audio>
+<audio id="sfx-start" src="https://raw.githubusercontent.com/davidoroids47/card-images/main/StartGame.mp3"></audio>
+<audio id="sfx-select" src="https://raw.githubusercontent.com/davidoroids47/card-images/main/SelectAgent.mp3"></audio>
+
+<div class="volume-control">
+🔊 <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="0.5">
+</div>
+
+<div class="volume-control" style="top:60px;">
+🎵 SFX <input type="range" id="sfxSlider" min="0" max="1" step="0.01" value="0.5">
+</div>
+
+<h1>Valorant Card Game</h1>
+
+<!-- AGENT SELECTION -->
+<div id="agent-selection">
+    <h2>Select 3 Agents</h2>
+    
+    <!-- HOW TO PLAY BUTTON -->
+    <button class="how-to-btn" onclick="openHowToPlay()">How to Play</button>
+    
+    <div id="agent-options" class="row"></div>
+</div>
+
+<!-- HOW TO PLAY MODAL HTML -->
+<div id="how-to-modal" class="modal-overlay" onclick="closeHowToPlay(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <div class="close-modal" onclick="closeHowToPlay()">&times;</div>
+        <img id="tutorial-img" src="https://raw.githubusercontent.com/davidoroids47/card-images/main/Pg1.png" alt="Tutorial">
+        
+        <div class="nav-arrow left" onclick="prevSlide()">&#10094;</div>
+        <div class="nav-arrow right" onclick="nextSlide()">&#10095;</div>
+        
+        <div class="page-indicator" id="page-indicator">1 / 9</div>
+    </div>
+</div>
+
+<!-- GAME AREA -->
+<div id="game" style="display:none;">
+    
+<div class="game-area">
+
+<div id="result"></div>
+
+<div class="board-wrapper">
+<div class="row" id="lanes"></div>
+</div>
+
+<div class="controls">
+        <button class="confirm-btn" onclick="confirmTurn()">Confirm Turn</button>
+    </div>
+
+</div>
+
+<!-- SPECIAL HAND -->
+<div id="special-hand" class="hand" style="margin-bottom:10px;"></div>
+<!-- PLAYER HAND -->
+<div id="hand" class="hand">
+</div>
+<script>
+
+const sfxAttack = document.getElementById("sfx-attack");
+const sfxDeath = document.getElementById("sfx-death");
+const bgMusic = document.getElementById("bg-music");
+const musicSlider = document.getElementById("volumeSlider"); // music slider
+const sfxSlider = document.getElementById("sfxSlider");       // sfx slider
+const sfxPlace = document.getElementById("sfx-place");
+const sfxHover = document.getElementById("sfx-hover");
+const sfxSwap = document.getElementById("sfx-swap");
+const sfxConfirm = document.getElementById("sfx-confirm");
+const sfxStart = document.getElementById("sfx-start");
+const sfxSelect = document.getElementById("sfx-select");
+
+// volume control
+bgMusic.volume = musicSlider.value;
+sfxAttack.volume = sfxSlider.value;
+sfxDeath.volume = sfxSlider.value;
+sfxPlace.volume = sfxSlider.value;
+sfxHover.volume = sfxSlider.value;
+sfxSwap.volume = sfxSlider.value;
+sfxConfirm.volume = sfxSlider.value * 0.8;
+sfxStart.volume = sfxSlider.value;
+sfxSelect.volume = sfxSlider.value;
+
+// 🎵 music slider
+musicSlider.addEventListener("input", () => {
+    bgMusic.volume = musicSlider.value;
+});
+
+// 🔊 sfx slider
+sfxSlider.addEventListener("input", () => {
+sfxAttack.volume = sfxSlider.value;
+sfxDeath.volume = sfxSlider.value;
+sfxPlace.volume = sfxSlider.value;
+sfxHover.volume = sfxSlider.value;
+sfxSwap.volume = sfxSlider.value;
+sfxConfirm.volume = sfxSlider.value;
+sfxStart.volume = sfxSlider.value;
+sfxSelect.volume = sfxSlider.value;
+});
+// STEP 5: AUTOPLAY FIX
+document.addEventListener("click", () => {
+    bgMusic.play().catch(()=>{});
+}, { once: true });
+
+// =====================
+// TUTORIAL / HOW TO PLAY LOGIC
+// =====================
+const tutorialImages = [
+    "https://raw.githubusercontent.com/davidoroids47/card-images/main/Pg1.png",
+    "https://raw.githubusercontent.com/davidoroids47/card-images/main/Pg2.png",
+    "https://raw.githubusercontent.com/davidoroids47/card-images/main/Pg3.png",
+    "https://raw.githubusercontent.com/davidoroids47/card-images/main/Pg4.png",
+    "https://raw.githubusercontent.com/davidoroids47/card-images/main/Pg5.png",
+    "https://raw.githubusercontent.com/davidoroids47/card-images/main/Pg6.png",
+    "https://raw.githubusercontent.com/davidoroids47/card-images/main/Pg7.png",
+    "https://raw.githubusercontent.com/davidoroids47/card-images/main/Pg8.png",
+    "https://raw.githubusercontent.com/davidoroids47/card-images/main/Pg9.png"
+];
+let currentSlide = 0;
+
+function openHowToPlay() {
+    currentSlide = 0;
+    updateSlide();
+    document.getElementById("how-to-modal").classList.add("show");
+}
+
+function closeHowToPlay(e) {
+    // If an event is passed (overlay click), close. 
+    // If no event (close button click), close.
+    if(!e || e.target.id === "how-to-modal") {
+        document.getElementById("how-to-modal").classList.remove("show");
+    }
+}
+
+function updateSlide() {
+    const img = document.getElementById("tutorial-img");
+    const indicator = document.getElementById("page-indicator");
+    const leftArrow = document.querySelector(".nav-arrow.left");
+    const rightArrow = document.querySelector(".nav-arrow.right");
+
+    img.src = tutorialImages[currentSlide];
+    indicator.innerText = `${currentSlide + 1} / ${tutorialImages.length}`;
+
+    // Hide left arrow on first page
+    leftArrow.style.visibility = currentSlide === 0 ? "hidden" : "visible";
+    
+    // Hide right arrow on last page
+    rightArrow.style.visibility = currentSlide === tutorialImages.length - 1 ? "hidden" : "visible";
+}
+
+function nextSlide() {
+    if (currentSlide < tutorialImages.length - 1) {
+        currentSlide++;
+        updateSlide();
+    }
+}
+
+function prevSlide() {
+    if (currentSlide > 0) {
+        currentSlide--;
+        updateSlide();
+    }
+}
+
+// =====================
+// SHUFFLE UTILITY
+// =====================
+function shuffle(deck) {
+    for (let i = deck.length - 1; i > 0; i--) {
+        let j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+}
+function generateEnemyAgents() {
+    let pool = [...agentDeck]; // clone full pool
+    shuffle(pool);
+
+    let chosen = pool.slice(0, 3);
+
+    return chosen.map(a => ({
+        name: a,
+        hp: 100
+    }));
+}
+
+// =====================
+// AGENT UTILITIES
+// =====================
+const agentUtilities = {
+  "Phoenix": ["Blaze","Curveball","Hot Hands"],
+  "Reyna": ["Leer","Devour","Dismiss"],
+  "Raze": ["Boom Bot","Blast Pack","Paint Shells"],
+  "Jett": ["Cloudburst","Updraft","Tailwind"],
+  "Brimstone": ["Stim Beacon","Incendiary","Sky Smoke"],
+  "Omen": ["Shrouded Step","Paranoia","Dark Cover"],
+  "Sage": ["Barrier Orb","Slow Orb","Healing Orb"],
+  "Chamber": ["Trademark","Headhunter","Rendezvous"],
+  "Sova": ["Owl Drone","Shock Dart","Recon Bolt"],
+  "Breach": ["Aftershock","Flashpoint","Fault Line"]
+};
+// =====================
+// AGENT ROLES
+// =====================
+const agentRoles = {
+  "Brimstone": "Controller",
+  "Omen": "Controller",
+
+  "Sova": "Initiator",
+  "Breach": "Initiator",
+
+  "Sage": "Sentinel",
+  "Chamber": "Sentinel",
+
+  "Jett": "Duelist",
+  "Reyna": "Duelist",
+  "Phoenix": "Duelist",
+  "Raze": "Duelist"
+};
+
+// =====================
+// AGENT IMAGES
+// =====================
+const agentImages = {
+  "Breach": { full: "https://raw.githubusercontent.com/davidoroids47/card-images/main/Breach.png",
+              low: "https://raw.githubusercontent.com/davidoroids47/card-images/main/BreachLow.png" },
+  "Brimstone": { full: "https://raw.githubusercontent.com/davidoroids47/card-images/main/Brim.png",
+                 low: "https://raw.githubusercontent.com/davidoroids47/card-images/main/BrimLow.png" },
+  "Chamber": { full: "https://raw.githubusercontent.com/davidoroids47/card-images/main/Chamber.png",
+               low: "https://raw.githubusercontent.com/davidoroids47/card-images/main/ChamberLow.png" },
+  "Jett": { full: "https://raw.githubusercontent.com/davidoroids47/card-images/main/Jett.png",
+            low: "https://raw.githubusercontent.com/davidoroids47/card-images/main/JettLow.png" },
+  "Omen": { full: "https://raw.githubusercontent.com/davidoroids47/card-images/main/Omen.png",
+            low: "https://raw.githubusercontent.com/davidoroids47/card-images/main/OmenLow.png" },
+  "Phoenix": { full: "https://raw.githubusercontent.com/davidoroids47/card-images/main/Phoenix.png",
+               low: "https://raw.githubusercontent.com/davidoroids47/card-images/main/Phoenix%20Low.png" },
+  "Raze": { full: "https://raw.githubusercontent.com/davidoroids47/card-images/main/Raze.png",
+            low: "https://raw.githubusercontent.com/davidoroids47/card-images/main/RazeLow.png" },
+  "Reyna": { full: "https://raw.githubusercontent.com/davidoroids47/card-images/main/Reyna.png",
+             low: "https://raw.githubusercontent.com/davidoroids47/card-images/main/ReynaLow.png" },
+  "Sage": { full: "https://raw.githubusercontent.com/davidoroids47/card-images/main/Sage.png",
+            low: "https://raw.githubusercontent.com/davidoroids47/card-images/main/SageLow.png" },
+  "Sova": { full: "https://raw.githubusercontent.com/davidoroids47/card-images/main/Sova.png",
+            low: "https://raw.githubusercontent.com/davidoroids47/card-images/main/SovaLow.png" }
+};
+
+// =====================
+// CARD IMAGES
+// =====================
+const cardImages = {
+  "Blaze (Phoenix)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/1.png",
+  "Curveball (Phoenix)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/2.png",
+  "Hot Hands (Phoenix)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/3.png",
+  "Leer (Reyna)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/4.png",
+  "Devour (Reyna)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/5.png",
+  "Dismiss (Reyna)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/6.png",
+  "Boom Bot (Raze)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/7.png",
+  "Blast Pack (Raze)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/8.png",
+  "Paint Shells (Raze)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/9.png",
+  "Cloudburst (Jett)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/10.png",
+  "Updraft (Jett)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/11.png",
+  "Tailwind (Jett)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/12.png",
+  "Stim Beacon (Brimstone)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/13.png",
+  "Incendiary (Brimstone)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/14.png",
+  "Sky Smoke (Brimstone)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/15.png",
+  "Shrouded Step (Omen)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/16.png",
+  "Paranoia (Omen)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/17.png",
+  "Dark Cover (Omen)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/18.png",
+  "Barrier Orb (Sage)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/19.png",
+  "Slow Orb (Sage)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/20.png",
+  "Healing Orb (Sage)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/21.png",
+  "Trademark (Chamber)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/22.png",
+  "Headhunter (Chamber)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/23.png",
+  "Rendezvous (Chamber)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/24.png",
+  "Owl Drone (Sova)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/25.png",
+  "Shock Dart (Sova)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/26.png",
+  "Recon Bolt (Sova)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/27.png",
+  "Aftershock (Breach)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/28.png",
+  "Flashpoint (Breach)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/29.png",
+  "Fault Line (Breach)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/30.png",
+  "Attack": "https://raw.githubusercontent.com/davidoroids47/card-images/main/31.png" ,
+"Deflect (Controller)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/Controller.png" ,
+"Draw2 (Initiator)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/Initiator.png" ,
+"BlockAttack (Sentinel)": "https://raw.githubusercontent.com/davidoroids47/card-images/main/Sentinel.png" 
+};
+
+// =====================
+// GAME STATE
+// =====================
+let agentDeck = Object.keys(agentUtilities);
+shuffle(agentDeck);
+
+let agentChoices = [];
+let selectedAgents = [];
+let playerAgents = [];
+let actionDeck = Object.keys(cardImages)
+    .filter(c => 
+        c !== "BlockAttack (Sentinel)" &&
+        c !== "Draw2 (Initiator)" &&
+        c !== "Deflect (Controller)"
+    )
+    .concat(Array(10).fill("Attack"));
+shuffle(actionDeck);
+
+let discardDeck = [];
+let hand = [];
+let enemyHand = [];
+let selectedCardIndex = null;
+let placedCards = [null,null,null];
+let enemyPlacedCards = [null,null,null];
+let gameOver = false;
+let justDiedPlayer = [false, false, false];
+let justDiedEnemy = [false, false, false];
+let selectedAgentIndex = null;
+let specialHand = [];
+let selectedSpecialIndex = null;
+let bonusDraw = 0;
+let enemyAgents = [];
+let isPlacingCard = false; // 🔒 LOCK to prevent animation stacking
+
+// =====================
+// AGENT SELECTION
+// =====================
+function drawAgentChoices() {
+    agentChoices = agentDeck.slice(0,5);
+    updateAgentSelectionUI();
+}
+
+function updateAgentSelectionUI() {
+    let container = document.getElementById("agent-options");
+    container.innerHTML = "";
+    
+    agentChoices.forEach(agent => {
+        let div = document.createElement("div");
+        div.className = "slot card"; // card styling
+
+        // create image element
+        let img = document.createElement("img");
+        img.src = agentImages[agent].full;
+        img.alt = agent;
+        img.style.width = "140px";  // fixed size
+        img.style.height = "180px";
+        img.style.objectFit = "cover";
+        img.style.borderRadius = "12px";
+
+        div.appendChild(img);
+
+        // click to select
+        div.onclick = () => selectAgent(agent, div);
+
+        container.appendChild(div);
+    });
+}
+function selectAgent(agent, div) {
+sfxSelect.currentTime = 0;
+sfxSelect.play().catch(()=>{});
+    if (selectedAgents.includes(agent)) {
+        // deselect
+        selectedAgents = selectedAgents.filter(a => a !== agent);
+        div.classList.remove("selected");
+    } else {
+        if (selectedAgents.length >= 3) return alert("Already selected 3 agents!");
+        selectedAgents.push(agent);
+        div.classList.add("selected");
+    }
+
+    // If exactly 3 selected, show Start Game button
+    let startBtn = document.getElementById("start-game-btn");
+    if (!startBtn) {
+        startBtn = document.createElement("button");
+        startBtn.id = "start-game-btn";
+        startBtn.innerText = "Start Game";
+        startBtn.className = "confirm-btn";
+        startBtn.style.marginTop = "20px";
+        startBtn.onclick = startGameWithLoading;
+        document.getElementById("agent-selection").appendChild(startBtn);
+    }
+
+    startBtn.style.display = selectedAgents.length === 3 ? "inline-block" : "none";
+}
+// =====================
+// START GAME WITH LOADING + FADE-IN
+// =====================
+function startGameWithLoading() {
+sfxStart.currentTime = 0;
+sfxStart.play().catch(()=>{});
+    // hide agent selection
+    document.getElementById("agent-selection").style.display = "none";
+
+    playerAgents = selectedAgents.map(a => ({ name: a, hp: 100 }));
+// 🔥 ADD IT RIGHT BELOW THIS
+generateSpecialHand();
+updateSpecialHandUI();
+// 🔥 NEW: random enemy team
+enemyAgents = generateEnemyAgents();
+
+    // create loading text if not exists
+    let loading = document.getElementById("loading-text");
+    if (!loading) {
+        loading = document.createElement("div");
+        loading.id = "loading-text";
+        loading.innerText = "Loading Game...";
+        document.body.appendChild(loading);
+    }
+
+    loading.classList.add("show");
+
+    // 3 second delay
+    setTimeout(() => {
+        loading.remove(); // remove loading text
+
+        // show game
+        document.getElementById("game").style.display = "block";
+
+        // fade in all game elements
+        document.querySelectorAll("#game > *").forEach(el => {
+            el.style.opacity = 0;
+            el.style.transition = "opacity 0.8s ease";
+            setTimeout(() => el.style.opacity = 1, 50);
+        });
+
+        createBoard();
+        updateAgentsUI();
+        updateEnemyUI();
+        drawCards();
+
+    }, 3000);
+}
+// =====================
+// START GAME
+// =====================
+function startGame() {
+    playerAgents = selectedAgents.map(a => ({ name: a, hp: 100 }));
+    document.getElementById("agent-selection").style.display = "none";
+    document.getElementById("game").style.display = "block";
+    createBoard();
+    updateAgentsUI();
+    updateEnemyUI();
+    drawCards();
+}
+
+// =====================
+// BOARD SETUP
+// =====================
+function createBoard() {
+    let lanesDiv = document.getElementById("lanes");
+    lanesDiv.innerHTML = "";
+    for (let i = 0; i < 3; i++) {
+        let lane = document.createElement("div");
+        lane.className = "lane";
+        lane.innerHTML = `
+<div class="slot agent"></div>
+<div class="slot enemy-slot">?</div>
+<div class="slot place-slot" onclick="placeCard(${i})">+</div>
+<div class="slot agent" onclick="selectAgentSwap(${i})"></div>
+`;
+        lanesDiv.appendChild(lane);
+    }
+}
+
+// =====================
+// SWAP AGENTS
+// =====================
+
+function selectAgentSwap(i) {
+    let lanes = document.getElementById("lanes").children;
+
+    // FIRST CLICK → select agent
+    if (selectedAgentIndex === null) {
+        if (playerAgents[i].hp === 0) return;
+
+        selectedAgentIndex = i;
+        lanes[i].children[3].classList.add("selected");
+        return;
+    }
+
+    // SECOND CLICK → swap
+let a = selectedAgentIndex;
+let b = i;
+
+// CHECK IF SWAP IS VALID
+if (!isValidSwap(a, b)) {
+    alert("Invalid swap: cannot move agent here due to lane rules.");
+    lanes[a].children[3].classList.remove("selected");
+    selectedAgentIndex = null;
+    return;
+}
+
+// remove highlight
+lanes[a].children[3].classList.remove("selected");
+
+// same slot → cancel
+if (a === b) {
+    selectedAgentIndex = null;
+    return;
+}
+
+// 🔄 swap agents
+[playerAgents[a], playerAgents[b]] = [playerAgents[b], playerAgents[a]];
+
+// 🔄 ALSO swap placed cards
+[placedCards[a], placedCards[b]] = [placedCards[b], placedCards[a]];
+
+// 🔊 SWAP SOUND (ONLY ONCE)
+sfxSwap.currentTime = 0;
+sfxSwap.play().catch(()=>{});
+
+selectedAgentIndex = null;
+
+// animation
+lanes[a].children[3].classList.add("shake");
+lanes[b].children[3].classList.add("shake");
+
+setTimeout(() => {
+lanes[a].children[3].classList.remove("shake");
+lanes[b].children[3].classList.remove("shake");
+}, 200);
+
+updateAgentsUI();
+updateBoardUI();
+}
+// =====================
+// UI UPDATES
+// =====================
+function updateAgentsUI() {
+    let lanes = document.getElementById("lanes").children;
+    for (let i = 0; i < 3; i++) {
+        let a = playerAgents[i];
+        let div = lanes[i].children[3];
+        div.innerHTML = "";
+
+        if (!a || a.hp === 0) {
+
+            // 🔥 PLAY ANIMATION ONLY ONCE
+            if (justDiedPlayer[i]) {
+                div.innerHTML = '<span class="dead-text dead-animate">DEAD</span>';
+                justDiedPlayer[i] = false;
+            } else {
+                div.innerHTML = '<span class="dead-text">DEAD</span>';
+            }
+
+            continue;
+        }
+
+        let img = document.createElement("img");
+        img.src = a.hp === 100 ? agentImages[a.name].full : agentImages[a.name].low;
+        
+        div.appendChild(img);
+    }
+}
+
+function updateEnemyUI() {
+    let lanes = document.getElementById("lanes").children;
+    for (let i = 0; i < 3; i++) {
+        let a = enemyAgents[i];
+        let div = lanes[i].children[0];
+        div.innerHTML = "";
+
+        if (!a || a.hp === 0) {
+
+            // 🔥 PLAY ANIMATION ONLY ONCE
+            if (justDiedEnemy[i]) {
+                div.innerHTML = '<span class="dead-text dead-animate">DEAD</span>';
+                justDiedEnemy[i] = false;
+            } else {
+                div.innerHTML = '<span class="dead-text">DEAD</span>';
+            }
+
+            continue;
+        }
+
+        let img = document.createElement("img");
+        img.src = a.hp === 100 ? agentImages[a.name].full : agentImages[a.name].low;
+        
+        div.appendChild(img);
+    }
+}
+// =====================
+// PLAYER HAND
+// =====================
+function drawCards() {
+    let handDiv = document.getElementById("hand");
+    handDiv.innerHTML = "";
+
+    // draw up to 3 cards
+    let drawCount = 3 + bonusDraw;
+
+while (hand.length < drawCount) {
+
+        if (actionDeck.length === 0) {
+            actionDeck = [...discardDeck];
+            discardDeck = [];
+            shuffle(actionDeck);
+        }
+
+        hand.push(actionDeck.pop());
+    }
+
+    updateHandUI(true); // ✅ animate only here
+bonusDraw = 0;
+}
+
+function updateHandUI(animate = false) {
+    let handDiv = document.getElementById("hand");
+    handDiv.innerHTML = "";
+
+    hand.forEach((c, i) => {
+        let d = document.createElement("div");
+// 🔊 HOVER SOUND (SPAMMY + SMOOTH)
+d.addEventListener("mouseenter", () => {
+const hoverClone = sfxHover.cloneNode();
+hoverClone.volume = sfxHover.volume;
+hoverClone.play().catch(()=>{});
+});
+        d.className = "slot card";
+
+        // image
+        if (cardImages[c]) {
+            let img = document.createElement("img");
+            img.src = cardImages[c];
+            d.appendChild(img);
+        } else {
+            d.innerText = c;
+        }
+
+        // 🃏 ONLY animate when drawing
+        if (animate) {
+            setTimeout(() => {
+                d.classList.add("deal");
+            }, i * 150);
+        }
+
+        // 🎯 select
+        d.onclick = () => {
+            selectedCardIndex = i;
+selectedSpecialIndex = null; 
+
+           document.querySelectorAll("#hand .card").forEach(el => el.classList.remove("selected"));
+document.querySelectorAll("#special-hand .card").forEach(el => el.classList.remove("selected"));
+
+            d.classList.add("selected");
+        };
+
+        handDiv.appendChild(d);
+    });
+}
+function updateSpecialHandUI() {
+    let div = document.getElementById("special-hand");
+    div.innerHTML = "";
+
+    specialHand.forEach((card, i) => {
+        let d = document.createElement("div");
+        d.className = "slot card";
+
+        // image support
+        if (cardImages[card]) {
+            let img = document.createElement("img");
+            img.src = cardImages[card];
+            d.appendChild(img);
+        } else {
+            d.innerText = card;
+        }
+
+        d.onclick = () => {
+    selectedSpecialIndex = i;
+    selectedCardIndex = null;
+
+    // remove selection from both hands
+    document.querySelectorAll("#hand .card").forEach(el => el.classList.remove("selected"));
+    document.querySelectorAll("#special-hand .card").forEach(el => el.classList.remove("selected"));
+
+    d.classList.add("selected");
+};
+
+        div.appendChild(d);
+    });
+}
+// =====================
+// PLACE CARDS (CLEAN VERSION)
+// =====================
+// =====================
+// PLACE CARDS (CLEAN VERSION)
+// =====================
+function placeCard(i) {
+
+    // 🔒 PREVENT SPAM CLICKING / STACKING
+    if (isPlacingCard) return;
+
+    // 🚫 basic guards
+    if (selectedCardIndex === null && selectedSpecialIndex === null) return;
+    if (playerAgents[i].hp === 0) return alert("Your agent is dead!");
+    if (enemyAgents[i].hp === 0) return alert("No enemy here!");
+    if (!canPlaceCard(i)) return alert("Cannot place here — must face at least one enemy!");
+    if (placedCards[i]) return alert("Slot full!");
+
+    // 🔒 LOCK IMMEDIATELY
+    isPlacingCard = true;
+
+    const lanes = document.getElementById("lanes").children;
+    const targetSlot = lanes[i].children[2];
+
+    // 🎯 CAPTURE VARIABLES NOW (CRITICAL FIX)
+    // We determine source and card RIGHT NOW so it doesn't change mid-air
+    let card, cardEl;
+    let wasSpecial = selectedSpecialIndex !== null;
+    let removalIndex = wasSpecial ? selectedSpecialIndex : selectedCardIndex;
+
+    if (wasSpecial) {
+        const specialDiv = document.getElementById("special-hand");
+        cardEl = specialDiv.children[removalIndex];
+        card = specialHand[removalIndex];
+    } else {
+        const handDiv = document.getElementById("hand");
+        cardEl = handDiv.children[removalIndex];
+        card = hand[removalIndex];
+    }
+
+    if (!cardEl) {
+        isPlacingCard = false; // Unlock if error
+        return;
+    }
+
+    // =====================
+    // 🎯 SPECIAL: DRAW 2
+    // =====================
+    if (card === "Draw2 (Initiator)") {
+
+        bonusDraw += 2;
+
+        sfxPlace.currentTime = 0;
+        sfxPlace.play().catch(()=>{});
+
+        // ✅ PLACE IT ON BOARD (so slot is locked)
+        placedCards[i] = { card: card };
+
+        // 🧹 REMOVE FROM CORRECT HAND using captured index
+        if (wasSpecial) {
+            specialHand.splice(removalIndex, 1);
+            if (specialHand.length > 0) {
+                selectedSpecialIndex = Math.min(removalIndex, specialHand.length - 1);
+            } else {
+                selectedSpecialIndex = null;
+            }
+        } else {
+            hand.splice(removalIndex, 1);
+            selectedCardIndex = null;
+        }
+
+        // ✅ update everything
+        updateHandUI(false);
+        updateSpecialHandUI();
+        updateBoardUI();
+
+        isPlacingCard = false; // 🔓 UNLOCK
+        return; 
+    }
+
+    // =====================
+    // 🎬 ANIMATION SETUP
+    // =====================
+    const rectStart = cardEl.getBoundingClientRect();
+    const rectEnd = targetSlot.getBoundingClientRect();
+
+    const flyingCard = cardEl.cloneNode(true);
+    flyingCard.classList.add("card-fly");
+
+    cardEl.style.visibility = "hidden";
+
+    flyingCard.style.left = rectStart.left + "px";
+    flyingCard.style.top = rectStart.top + "px";
+    flyingCard.style.width = rectStart.width + "px";
+    flyingCard.style.height = rectStart.height + "px";
+
+    document.body.appendChild(flyingCard);
+
+    // force repaint
+    flyingCard.offsetWidth;
+
+    // move animation
+    flyingCard.style.left = rectEnd.left + "px";
+    flyingCard.style.top = rectEnd.top + "px";
+
+    // =====================
+    // ⏳ AFTER ANIMATION
+    // =====================
+    setTimeout(() => {
+
+        // 🔊 sound
+        sfxPlace.currentTime = 0;
+        sfxPlace.play().catch(()=>{});
+
+        // 🧠 place card
+        placedCards[i] = { card: card };
+
+        // =====================
+        // 🧹 REMOVE FROM HAND (USE CAPTURED VARIABLES)
+        // =====================
+        if (wasSpecial) {
+            specialHand.splice(removalIndex, 1);
+
+            if (specialHand.length > 0) {
+                selectedSpecialIndex = Math.min(removalIndex, specialHand.length - 1);
+            } else {
+                selectedSpecialIndex = null;
+            }
+
+        } else {
+            hand.splice(removalIndex, 1);
+            selectedCardIndex = null;
+
+        }
+
+        // 🧹 cleanup animation
+        flyingCard.remove();
+
+        // 🔄 UI updates
+        updateHandUI(false);
+        updateSpecialHandUI();
+        updateBoardUI();
+        
+        // 🔓 UNLOCK
+        isPlacingCard = false;
+
+    }, 400);
+}
+
+function updateBoardUI() {
+    let lanes = document.getElementById("lanes").children;
+
+    for (let i = 0; i < 3; i++) {
+        let c = placedCards[i];
+        let slot = lanes[i].children[2];
+
+        slot.innerHTML = "";
+        slot.classList.remove("place-slot");
+
+        // 🔥 MAIN CLICK HANDLER (PLACE + PICKUP)
+                slot.onclick = () => {
+
+            // 👉 PICKUP if card exists
+            if (placedCards[i]) {
+                let picked = placedCards[i];
+
+                // 🧠 CHECK IF SPECIAL CARD
+                let isSpecial = picked.card.includes("Sentinel") || picked.card.includes("Initiator") || picked.card.includes("Controller");
+
+                if (isSpecial) {
+                    specialHand.push(picked.card);
+                    selectedSpecialIndex = specialHand.length - 1;
+                    selectedCardIndex = null; // clear normal hand selection
+                } else {
+                    hand.push(picked.card);
+                    selectedCardIndex = hand.length - 1;
+                    selectedSpecialIndex = null; // clear special hand selection
+                }
+
+                placedCards[i] = null;
+
+                updateBoardUI();
+                updateHandUI(false);
+                updateSpecialHandUI(); // ✅ Refresh both hands
+
+                // reselect visually
+                setTimeout(() => {
+                    // Select in correct hand
+                    if (isSpecial) {
+                        let specialCards = document.querySelectorAll("#special-hand .card");
+                        if (specialCards[selectedSpecialIndex]) {
+                            specialCards[selectedSpecialIndex].classList.add("selected");
+                        }
+                    } else {
+                        let handCards = document.querySelectorAll("#hand .card");
+                        if (handCards[selectedCardIndex]) {
+                            handCards[selectedCardIndex].classList.add("selected");
+                        }
+                    }
+                }, 0);
+
+                return;
+            }
+
+            // 👉 PLACE if empty
+            if (selectedCardIndex === null && selectedSpecialIndex === null) return;
+            placeCard(i);
+        };
+
+        // EMPTY SLOT
+        if (!c) {
+            slot.innerText = "+";
+            slot.classList.add("place-slot");
+        } 
+        else {
+            if (cardImages[c.card]) {
+                let img = document.createElement("img");
+
+                // 🔊 HOVER SOUND
+                img.addEventListener("mouseenter", () => {
+                    const hoverClone = sfxHover.cloneNode();
+                    hoverClone.volume = sfxHover.volume;
+                    hoverClone.play().catch(()=>{});
+                });
+
+                img.src = cardImages[c.card];
+
+                // ✨ PLACE ANIMATION
+                img.classList.add("place-pop");
+
+                slot.appendChild(img);
+            } else {
+                slot.innerText = c.card;
+            }
+        }
+    }
+}
+// =====================
+// ENEMY AI
+// =====================
+function enemyDraw() {
+while (enemyHand.length < 3 && (actionDeck.length > 0 || discardDeck.length > 0)) {
+
+if (actionDeck.length === 0) {
+if (discardDeck.length === 0) break;
+
+// FIX: clone instead of reference
+actionDeck = [...discardDeck];
+discardDeck = [];
+shuffle(actionDeck);
+}
+enemyHand.push(actionDeck.pop());
+}
+}
+function enemySmartSwap() {
+    const { enemyAlive, playerAlive } = getAliveCounts();
+
+    let swapDone = false;
+
+    for (let i = 0; i < 3; i++) {
+
+        if (swapDone) break;
+
+        // must be active fight lane
+        if (!enemyAlive[i] || !playerAlive[i]) continue;
+
+        let current = enemyAgents[i];
+
+        // 🔍 find a better agent to swap with
+        for (let j = 0; j < 3; j++) {
+
+            if (i === j) continue;
+            if (!enemyAlive[j]) continue;
+
+            let candidate = enemyAgents[j];
+
+            // =========================
+            // SWAP CONDITION
+            // =========================
+            // prefer:
+            // - full HP over low HP
+            // - keep stronger unit in danger lane
+
+            if (candidate.hp > current.hp) {
+
+                // 🚫 don't move into empty enemy lane unnecessarily
+                if (!playerAlive[j] && playerAlive[i]) {
+
+                    // ✅ DO SWAP
+                    [enemyAgents[i], enemyAgents[j]] = [enemyAgents[j], enemyAgents[i]];
+
+                    // also swap placed cards (important)
+                    [enemyPlacedCards[i], enemyPlacedCards[j]] = [enemyPlacedCards[j], enemyPlacedCards[i]];
+
+                    swapDone = true;
+
+                    // 🔥 visual feedback (reuse your shake)
+                    let lanes = document.getElementById("lanes").children;
+                    lanes[i].children[0].classList.add("shake");
+                    lanes[j].children[0].classList.add("shake");
+
+                    setTimeout(() => {
+                        lanes[i].children[0].classList.remove("shake");
+                        lanes[j].children[0].classList.remove("shake");
+                    }, 200);
+
+                    break;
+                }
+            }
+        }
+    }
+
+    if (swapDone) {
+        updateEnemyUI();
+    }
+}
+function enemyPlay() {
+    enemyDraw();
+
+    enemyPlacedCards = [null, null, null];
+
+    const { enemyAlive, playerAlive } = getAliveCounts();
+
+    // 👉 get active lanes (where both are alive)
+    let activeLanes = [];
+    for (let i = 0; i < 3; i++) {
+        if (enemyAlive[i] && playerAlive[i]) {
+            activeLanes.push(i);
+        }
+    }
+
+    // 👉 shuffle lanes so AI isn’t predictable
+    shuffle(activeLanes);
+
+    // 👉 go lane by lane
+    activeLanes.forEach(i => {
+        let agent = enemyAgents[i];
+        if (!agent || agent.hp === 0) return;
+
+        // =========================
+        // PRIORITY 1: ATTACK TO KILL
+        // =========================
+        let attackIndex = enemyHand.findIndex(c => isAttack(c));
+
+        if (attackIndex !== -1) {
+            enemyPlacedCards[i] = {
+                card: enemyHand.splice(attackIndex, 1)[0]
+            };
+            return;
+        }
+
+        // =========================
+        // PRIORITY 2: COMPATIBLE UTILITY
+        // =========================
+        let utilIndex = enemyHand.findIndex(c => isCompatible(c, agent.name));
+
+        if (utilIndex !== -1) {
+            enemyPlacedCards[i] = {
+                card: enemyHand.splice(utilIndex, 1)[0]
+            };
+            return;
+        }
+
+        // =========================
+        // PRIORITY 3: ANY CARD (PRESSURE PLAY)
+        // =========================
+        if (enemyHand.length > 0) {
+            let rand = Math.floor(Math.random() * enemyHand.length);
+            enemyPlacedCards[i] = {
+                card: enemyHand.splice(rand, 1)[0]
+            };
+        }
+    });
+
+    // =========================
+    // EXTRA LOGIC: UNUSED LANES (IMPORTANT)
+    // =========================
+    // Example: 2v1, enemy still has cards → try to use them smartly
+
+    for (let i = 0; i < 3; i++) {
+        if (!enemyAlive[i]) continue;
+        if (enemyPlacedCards[i]) continue; // already filled
+
+        let agent = enemyAgents[i];
+
+        // try utility first
+        let utilIndex = enemyHand.findIndex(c => isCompatible(c, agent.name));
+        if (utilIndex !== -1) {
+            enemyPlacedCards[i] = {
+                card: enemyHand.splice(utilIndex, 1)[0]
+            };
+            continue;
+        }
+
+        // fallback
+        if (enemyHand.length > 0) {
+            enemyPlacedCards[i] = {
+                card: enemyHand.splice(0, 1)[0]
+            };
+        }
+    }
+
+    showEnemyHiddenCards();
+}
+function showEnemyHiddenCards() {
+    let lanes = document.getElementById("lanes").children;
+    for (let i=0;i<3;i++){
+        lanes[i].children[1].innerText = enemyAgents[i].hp > 0 ? "?" : "";
+    }
+}
+
+function revealEnemyCards() {
+    let lanes = document.getElementById("lanes").children;
+
+    for (let i = 0; i < 3; i++) {
+        let c = enemyPlacedCards[i];
+        let slot = lanes[i].children[1]; // enemy action slot
+
+        slot.innerHTML = "";
+
+        if (c) {
+            if (cardImages[c.card]) {
+                let img = document.createElement("img");
+
+                img.style.opacity = 0;
+
+                img.onload = () => {
+                    setTimeout(() => {
+                        img.classList.add("enemy-reveal");
+                        img.style.opacity = 1;
+
+                        // 🔊 subtle reveal sound
+                        const revealSfx = sfxHover.cloneNode();
+                        revealSfx.volume = sfxHover.volume * 0.25;
+                        revealSfx.play().catch(()=>{});
+
+                    }, 150 + (i * 120)); // stagger reveal
+                };
+
+                img.src = cardImages[c.card];
+                slot.appendChild(img);
+
+            } else {
+                slot.innerText = c.card;
+            }
+        } else {
+            slot.innerText = "?";
+        }
+    }
+}
+// =====================
+// HELPERS
+// =====================
+// =====================
+// GENERATE SPECIAL HAND
+// =====================
+function generateSpecialHand() {
+    specialHand = [];
+
+    let hasDuelistAttack = false;
+
+    playerAgents.forEach(agent => {
+        let role = agentRoles[agent.name];
+
+        if (!role) return;
+
+        if (role === "Sentinel") {
+            specialHand.push("BlockAttack (Sentinel)");
+        }
+
+        if (role === "Initiator") {
+            specialHand.push("Draw2 (Initiator)");
+        }
+
+        if (role === "Controller") {
+            specialHand.push("Deflect (Controller)");
+        }
+
+        if (role === "Duelist") {
+            if (!hasDuelistAttack) {
+                specialHand.push("Attack");
+                hasDuelistAttack = true;
+            }
+        }
+    });
+}
+function getAliveCounts() {
+    const playerAlive = playerAgents.map(a => a && a.hp > 0);
+    const enemyAlive = enemyAgents.map(a => a && a.hp > 0);
+
+    const p = playerAlive.filter(Boolean).length;
+    const e = enemyAlive.filter(Boolean).length;
+
+    return { playerAlive, enemyAlive, p, e };
+}
+function isValidPlacement(slotIndex) {
+    const playerAlive = playerAgents.filter(a => a && a.hp > 0).length;
+    const enemyAlive  = enemyAgents.filter(a => a && a.hp > 0).length;
+
+    const enemyInLane = enemyAgents[slotIndex] && enemyAgents[slotIndex].hp > 0;
+
+    // 1. OUTNUMBERED → must face alive enemy
+    if (playerAlive < enemyAlive) return enemyInLane;
+
+    // 2. EVEN MATCH → no empty lanes allowed for swapping/placement
+    if (playerAlive === enemyAlive) {
+        if (!enemyInLane) return false; // cannot place in empty lane
+        // must have at least one facing alive enemy after placement
+        const tempPlaced = [...placedCards];
+        tempPlaced[slotIndex] = 'temp';
+
+        let hasFacing = false;
+        for (let i = 0; i < 3; i++) {
+            if (playerAgents[i] && playerAgents[i].hp > 0 && enemyAgents[i] && enemyAgents[i].hp > 0) {
+                hasFacing = true;
+                break;
+            }
+        }
+        return hasFacing;
+    }
+
+    // 3. OVERNUMBERED → free placement
+    return true;
+}
+
+// =====================
+// SWAP CHECK
+// =====================
+function isValidSwap(a, b) {
+    const { playerAlive, enemyAlive, p, e } = getAliveCounts();
+
+    // cannot swap dead agents
+    if (!playerAlive[a] || !playerAlive[b]) return false;
+
+    // === CASES ===
+
+    // 1v1 → NO SWAP (would hide)
+    if (p === 1 && e === 1) return false;
+
+    // 2v2 → only swap between alive lanes
+    if (p === 2 && e === 2) {
+        return enemyAlive[a] && enemyAlive[b];
+    }
+
+    // 3v3 → free swap
+    if (p === 3 && e === 3) return true;
+
+    // 2v1 → can only move into enemy lane
+    if (p === 2 && e === 1) {
+        return enemyAlive[b];
+    }
+
+    // 3v1 → free swap
+    if (p === 3 && e === 1) return true;
+
+    // 1v2 → can swap BUT must stay in enemy lanes
+    if (p === 1 && e === 2) {
+        return enemyAlive[b];
+    }
+
+    // 1v3 → same rule
+    if (p === 1 && e === 3) {
+        return enemyAlive[b];
+    }
+
+    return true;
+}
+function fadeOutActionCards() {
+let lanes = document.getElementById("lanes").children;
+
+for (let i = 0; i < 3; i++) {
+let enemySlot = lanes[i].children[1];
+let playerSlot = lanes[i].children[2];
+
+let enemyCard = enemySlot.querySelector("img");
+let playerCard = playerSlot.querySelector("img");
+
+if (enemyCard) enemyCard.classList.add("action-fade");
+if (playerCard) playerCard.classList.add("action-fade");
+}
+}
+function isAttack(card) { return card === "Attack"; }
+function isCompatible(card, agentName) {
+    if (!card || isAttack(card)) return false;
+    return agentUtilities[agentName].includes(card.split(" (")[0]);
+}
+// =====================
+// TARGETING HELPERS (NEW)
+// =====================
+function canPlaceCard(i) {
+    const { playerAlive, enemyAlive, p, e } = getAliveCounts();
+
+    if (!playerAlive[i]) return false; // dead agent
+    if (!enemyAlive[i]) return false;  // cannot place in dead enemy lane
+
+    // === CASES ===
+
+    // 1v1 → must face enemy
+    if (p === 1 && e === 1) return true;
+
+    // 2v2 → only alive lanes allowed (already ensured)
+    if (p === 2 && e === 2) return true;
+
+    // 3v3 → free
+    if (p === 3 && e === 3) return true;
+
+    // 2v1 → MUST place in the one alive enemy lane
+    if (p === 2 && e === 1) {
+        return enemyAlive[i];
+    }
+
+    // 3v1 → can place in front of enemy only (others invalid anyway)
+    if (p === 3 && e === 1) {
+        return enemyAlive[i];
+    }
+
+    // 1v2 → only enemy lanes allowed
+    if (p === 1 && e === 2) {
+        return enemyAlive[i];
+    }
+
+    // 1v3 → only enemy lanes allowed
+    if (p === 1 && e === 3) {
+        return enemyAlive[i];
+    }
+
+    return true;
+}
+function getAliveIndices(team) {
+    let arr = [];
+    for (let i = 0; i < 3; i++) {
+        if (team[i] && team[i].hp > 0) {
+            arr.push(i);
+        }
+    }
+    return arr;
+}
+
+function getMatchups() {
+    let pairs = [];
+
+    for (let i = 0; i < 3; i++) {
+        let pAlive = playerAgents[i] && playerAgents[i].hp > 0;
+        let eAlive = enemyAgents[i] && enemyAgents[i].hp > 0;
+
+        // ONLY same-lane fights
+        if (pAlive && eAlive) {
+            pairs.push({
+                p: i,
+                e: i
+            });
+        }
+    }
+
+    return pairs;
+}
+function isTurnValid() {
+    const { playerAlive, enemyAlive, p, e } = getAliveCounts();
+
+    // === CASES ===
+
+    // 1v1 → must place in that lane
+    if (p === 1 && e === 1) {
+        for (let i = 0; i < 3; i++) {
+            if (enemyAlive[i] && !placedCards[i]) return false;
+        }
+        return true;
+    }
+
+    // 2v2 → both lanes must be played
+    if (p === 2 && e === 2) {
+        for (let i = 0; i < 3; i++) {
+            if (enemyAlive[i] && !placedCards[i]) return false;
+        }
+        return true;
+    }
+
+    // 3v3 → at least 1 card played (optional, or just return true)
+    if (p === 3 && e === 3) return true;
+
+    // 2v1 → must play the ONE enemy lane
+    if (p === 2 && e === 1) {
+        for (let i = 0; i < 3; i++) {
+            if (enemyAlive[i] && !placedCards[i]) return false;
+        }
+        return true;
+    }
+
+    // 3v1 → no restriction
+    if (p === 3 && e === 1) return true;
+
+    // 1v2 → must cover BOTH enemy lanes (impossible with 1 card → intentional pressure)
+    if (p === 1 && e === 2) {
+        let covered = 0;
+        for (let i = 0; i < 3; i++) {
+            if (enemyAlive[i] && placedCards[i]) covered++;
+        }
+        return covered >= 1; // 🔥 your rule: at least one must face enemy
+    }
+
+    // 1v3 → same idea
+    if (p === 1 && e === 3) {
+        let covered = 0;
+        for (let i = 0; i < 3; i++) {
+            if (enemyAlive[i] && placedCards[i]) covered++;
+        }
+        return covered >= 1;
+    }
+
+    return true;
+}
+function animateAgentMove(fromIndex, toIndex, isPlayer = true) {
+    let lanes = document.getElementById("lanes").children;
+
+    let fromSlot = lanes[fromIndex].children[isPlayer ? 2 : 1];
+    let toSlot = lanes[toIndex].children[isPlayer ? 2 : 1];
+
+    let agentEl = fromSlot.querySelector(".agent");
+    if (!agentEl) return;
+
+    // get positions
+    let fromRect = agentEl.getBoundingClientRect();
+    let toRect = toSlot.getBoundingClientRect();
+
+    let dx = toRect.left - fromRect.left;
+    let dy = toRect.top - fromRect.top;
+
+    // apply movement
+    agentEl.style.transform = `translate(${dx}px, ${dy}px)`;
+
+    // after animation, reset
+    setTimeout(() => {
+        agentEl.style.transform = "";
+    }, 400);
+}
+function collapseLanes() {
+    let oldPlayer = [...playerAgents];
+    let oldEnemy = [...enemyAgents];
+
+    let newPlayer = oldPlayer.filter(a => a && a.hp > 0);
+    let newEnemy = oldEnemy.filter(a => a && a.hp > 0);
+
+    while (newPlayer.length < 3) newPlayer.push({ hp: 0 });
+    while (newEnemy.length < 3) newEnemy.push({ hp: 0 });
+
+    // 🎬 animate player movement
+    oldPlayer.forEach((agent, i) => {
+        if (agent && agent.hp > 0) {
+            let newIndex = newPlayer.indexOf(agent);
+            if (newIndex !== i) {
+                animateAgentMove(i, newIndex, true);
+            }
+        }
+    });
+
+    // 🎬 animate enemy movement
+    oldEnemy.forEach((agent, i) => {
+        if (agent && agent.hp > 0) {
+            let newIndex = newEnemy.indexOf(agent);
+            if (newIndex !== i) {
+                animateAgentMove(i, newIndex, false);
+            }
+        }
+    });
+
+    // ⏳ wait for animation BEFORE updating data
+    setTimeout(() => {
+        playerAgents = newPlayer;
+        enemyAgents = newEnemy;
+
+        placedCards = [null, null, null];
+        enemyPlacedCards = [null, null, null];
+
+        updateAgentsUI();
+        updateEnemyUI();
+    }, 400);
+}
+//  ADD IT RIGHT HERE
+function triggerDeathAnimation(slot) {
+    const deathSFX = document.getElementById("sfx-death");
+
+    // 🔊 PLAY DEATH SOUND
+    deathSFX.currentTime = 0;
+    deathSFX.play().catch(() => {});
+
+    // 🔥 SHAKE ANIMATION
+    slot.classList.add("shake");
+
+    setTimeout(() => {
+        slot.classList.remove("shake");
+        slot.classList.add("shatter");
+    }, 200);
+
+    setTimeout(() => {
+        slot.classList.remove("shatter");
+    }, 700);
+}
+// =====================
+// RESOLVE COMBAT
+// =====================
+// =====================
+// RESOLVE COMBAT
+// =====================
+function resolveCombat() {
+    const attackSFX = document.getElementById("sfx-attack");
+    const deathSFX = document.getElementById("sfx-death");
+    let lanes = document.getElementById("lanes").children;
+
+    let fights = getMatchups();
+
+    for (let f of fights) {
+        let i = f.p;
+        let j = f.e;
+
+        let pC = placedCards[i];
+        let eC = enemyPlacedCards[j];
+        let pA = playerAgents[i];
+        let eA = enemyAgents[j];
+
+        if ((!pC && !eC) || (pA.hp === 0 && eA.hp === 0)) continue;
+
+        let pCard = pC ? pC.card : null;
+        let eCard = eC ? eC.card : null;
+
+        let enemySlot = lanes[j].children[0];
+        let playerSlot = lanes[i].children[3];
+
+        // PLAYER ATTACK
+        if (pCard && pA.hp > 0 && eA.hp > 0 && isAttack(pCard)) {
+
+            attackSFX.currentTime = 0;
+            attackSFX.play().catch(()=>{});
+
+            enemySlot.classList.add("hit");
+            setTimeout(() => enemySlot.classList.remove("hit"), 300);
+
+            if (eCard === "BlockAttack (Sentinel)") {
+                console.log("Enemy blocked!");
+            }
+            else if (!isCompatible(eCard, eA.name) && !isAttack(eCard)) {
+                eA.hp = 0;
+                justDiedEnemy[j] = true;
+
+                deathSFX.currentTime = 0;
+                deathSFX.play().catch(()=>{});
+
+                triggerDeathAnimation(enemySlot);
+            }
+            else if (isCompatible(eCard, eA.name)) {
+                eA.hp = (eA.hp === 100) ? 1 : 0;
+            }
+        }
+
+        // ENEMY ATTACK
+        if (eCard && eA.hp > 0 && pA.hp > 0 && isAttack(eCard)) {
+
+            attackSFX.currentTime = 0;
+            attackSFX.play().catch(()=>{});
+
+            playerSlot.classList.add("hit");
+            setTimeout(() => playerSlot.classList.remove("hit"), 300);
+
+                       if (pCard === "Deflect (Controller)") {
+                
+                // 🗡️ DEFLECT LOGIC: 100 -> 1, 1 -> 0
+                if (eA.hp === 100) {
+                    eA.hp = 1;
+                    // Visual feedback for damage
+                    enemySlot.classList.add("hit"); 
+                    setTimeout(() => enemySlot.classList.remove("hit"), 300);
+                } else {
+                    // If already at 1 HP, they die
+                    eA.hp = 0;
+                    justDiedEnemy[j] = true;
+                    deathSFX.currentTime = 0;
+                    deathSFX.play().catch(()=>{});
+                    triggerDeathAnimation(enemySlot);
+                }
+
+                continue; // Player takes no damage
+            }
+
+            if (pCard === "BlockAttack (Sentinel)") {
+                console.log("Attack blocked!");
+            }
+            else if (!isCompatible(pCard, pA.name) && !isAttack(pCard)) {
+                pA.hp = 0;
+                justDiedPlayer[i] = true;
+
+                deathSFX.currentTime = 0;
+                deathSFX.play().catch(()=>{});
+
+                triggerDeathAnimation(playerSlot);
+            }
+            else if (isCompatible(pCard, pA.name)) {
+                pA.hp = (pA.hp === 100) ? 1 : 0;
+            }
+        }
+    }
+} // ✅ THIS WAS MISSING
+
+
+// =====================
+// WIN CHECK
+// =====================
+function checkWin() {
+    let resultDiv = document.getElementById("result");
+    let lanes = document.getElementById("lanes").children;
+
+    let playerAlive = playerAgents.some(a => a.hp > 0);
+    let enemyAlive = enemyAgents.some(a => a.hp > 0);
+
+    if (!playerAlive || !enemyAlive) {
+
+        for (let i = 0; i < 3; i++) {
+            lanes[i].children[1].classList.add("fade-out");
+            lanes[i].children[2].classList.add("fade-out");
+        }
+
+        setTimeout(() => {
+            if (!playerAlive) {
+                resultDiv.innerText = "YOU LOSE";
+                resultDiv.classList.add("lose");
+            } else {
+                resultDiv.innerText = "YOU WIN";
+                resultDiv.classList.add("win");
+            }
+        }, 500);
+
+        gameOver = true;
+    }
+}
+// =====================
+// TURN MANAGEMENT
+// =====================
+function confirmTurn() {
+    if (gameOver) return;
+// 🚫 BLOCK INVALID POSITIONING
+if (!isTurnValid()) {
+alert("Invalid positioning! You cannot hide in an empty lane.");
+return;
+}
+
+    // 🔊 CONFIRM CLICK
+    sfxConfirm.currentTime = 0;
+    sfxConfirm.play().catch(()=>{});
+
+    // move all played cards to discard
+    placedCards.forEach(c => { if(c) discardDeck.push(c.card); });
+    enemyPlacedCards.forEach(c => { if(c) discardDeck.push(c.card); });
+
+    // move all cards still in hand to discard
+    hand.forEach(c => discardDeck.push(c));
+    hand = [];
+
+    enemyHand.forEach(c => discardDeck.push(c));
+    enemyHand = [];
+
+    enemySmartSwap(); // 🔥 NEW
+enemyPlay();
+
+    setTimeout(() => {
+
+        // 🎴 STEP 1: reveal enemy cards
+        revealEnemyCards();
+
+        setTimeout(() => {
+
+            // 💥 STEP 2: resolve combat
+            resolveCombat();
+
+            // 🛑 check win immediately
+            checkWin();
+            
+            // ✅ FIX: EVEN IF GAME OVER, UPDATE UI FOR DEAD AGENTS
+            // We wait 680ms (death animation time) so the "DEAD" text appears
+            // exactly when the shatter animation finishes.
+            if (gameOver) {
+                setTimeout(() => {
+                    updateAgentsUI();
+                    updateEnemyUI();
+                }, 680);
+                return; // Stop turn cycle
+            }
+
+            // 🔥 STEP 2.5: COLLAPSE LANES (CRITICAL FIX)
+            collapseLanes();
+
+            // ⏳ wait for collapse animation to finish
+            setTimeout(() => {
+
+                // 🧹 STEP 3: fade out action cards
+                fadeOutActionCards();
+
+                setTimeout(() => {
+
+                    // 🧹 CLEAR slots manually
+                    let lanes = document.getElementById("lanes").children;
+                    for (let i = 0; i < 3; i++) {
+                        lanes[i].children[1].innerHTML = ""; // enemy slot
+                        lanes[i].children[2].innerHTML = ""; // player slot
+                    }
+
+                    // 🔄 reset data
+                    placedCards = [null, null, null];
+                    enemyPlacedCards = [null, null, null];
+
+                    // 🔄 FINAL UI SYNC (IMPORTANT)
+                    updateBoardUI();
+                    updateAgentsUI();
+                    updateEnemyUI();
+
+                    showEnemyHiddenCards();
+                    drawCards();
+
+                }, 400); // fade duration
+
+            }, 700); // ⏳ collapse duration + buffer
+        }, 800); // delay after reveal
+
+    }, 1000);
+}
+// =====================
+// INIT
+// =====================
+drawAgentChoices();
+</script>
+</body>
+</html>
